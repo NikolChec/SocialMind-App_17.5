@@ -1,0 +1,130 @@
+{
+  "app": { "name": "SocialMind" },
+  "nav": { "recap": "Recap", "missions": "Missions", "helper": "Helper" },
+  "common": {
+    "loading": "Loading…",
+    "send": "Send",
+    "back": "← Back",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "logout": "Log out"
+  },
+  "auth": {
+    "title": "Welcome back",
+    "subtitle": "Sign in to continue your journey",
+    "username": "Username",
+    "password": "Password",
+    "signin": "Sign in",
+    "signing_in": "Signing in…",
+    "invalid": "That username or password didn't work. Try again."
+  },
+  "recap": {
+    "welcome": "Welcome back,",
+    "stat_streak": "Day streak",
+    "stat_missions": "Missions",
+    "stat_sessions": "VR sessions",
+    "section_title": "What you did in VR",
+    "good_parts": "What you did well",
+    "ai_quote_label": "VR quote",
+    "no_sessions": "You haven't done a VR session yet. Once you do, your highlights will show up here.",
+    "good": {
+      "completed_scenario": "You completed the scenario — great job!",
+      "spoke_clearly": "You spoke up clearly and shared your thoughts.",
+      "stayed_positive": "You stayed positive and open during the conversation.",
+      "responded_quickly": "You responded quickly — you didn't freeze up.",
+      "took_turns": "You took {{n}} turns — that's real practice.",
+      "showed_up": "You showed up and tried — that's the hardest step."
+    }
+  },
+  "missions": {
+    "today_title": "Today's missions",
+    "today_subtitle": "These come from what you practiced in VR. Try them in real life — small steps count!",
+    "earlier": "Earlier this week",
+    "empty": "No missions yet. Try a VR session and they'll show up here.",
+    "diff_easy": "easy",
+    "diff_medium": "medium",
+    "diff_hard": "hard",
+    "xp": "{{n}} XP",
+    "mark_done": "Mark done",
+    "mark_not_done": "Mark not done",
+    "reflect_placeholder": "How did it go? (optional)",
+    "save": "Save",
+    "template": {
+      "joining_group_conversation": {
+        "title": "Say hi to one new person today",
+        "description": "Just like you practiced in VR — try it once in real life. A classmate, a neighbor, anyone."
+      },
+      "asking_teacher_for_help": {
+        "title": "Ask a teacher one question in class",
+        "description": "Doesn't matter if it's small — practice the moment of raising your hand."
+      },
+      "introducing_yourself": {
+        "title": "Introduce yourself to someone new",
+        "description": "Name and one fact about you. That's the whole mission."
+      },
+      "handling_disagreement": {
+        "title": "Share a different opinion calmly",
+        "description": "When someone says something you don't agree with, try: \"I see it a bit differently — can I share?\""
+      },
+      "ordering_in_public": {
+        "title": "Order something yourself",
+        "description": "Cafeteria, kiosk, store — order without asking someone else to do it for you."
+      },
+      "presenting_in_class": {
+        "title": "Volunteer to share an answer once",
+        "description": "Raise your hand once today, even for an easy question. Practice the feeling."
+      },
+      "refusing_peer_pressure": {
+        "title": "Practice saying \"no thanks\"",
+        "description": "A small friendly \"no\" to something you don't want to do. You don't have to explain."
+      }
+    }
+  },
+  "helper": {
+    "title": "Helper",
+    "intro": "Hi! I'm here to help you practice. Ask me anything about social stuff — no question is silly.",
+    "placeholder": "Ask anything…",
+    "thinking": "Thinking…",
+    "unavailable": "Helper is offline right now. Try again in a sec.",
+    "starter_1": "How do I start a conversation?",
+    "starter_2": "What if I freeze when called on?",
+    "starter_3": "How can I feel less nervous?"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "he": "עברית",
+    "ru": "Русский"
+  },
+  "settings": {
+    "title": "Settings",
+    "profile": "Profile",
+    "grade": "Grade {{n}}",
+    "preferences": "Preferences",
+    "language": "Language",
+    "text_size": "Text size",
+    "text_size_small": "Small",
+    "text_size_medium": "Medium",
+    "text_size_large": "Large",
+    "theme": "Theme",
+    "theme_light": "Light",
+    "theme_dark": "Dark",
+    "theme_system": "System",
+    "about": "About",
+    "version": "Version",
+    "privacy": "Your data is private",
+    "privacy_detail": "Your VR sessions and chats stay between you and your psychologist.",
+    "logout": "Log out",
+    "close": "Close"
+  },
+  "scenarios": {
+    "asking_teacher_for_help": "Asking a teacher for help",
+    "joining_group_conversation": "Joining a group chat",
+    "handling_disagreement": "Handling disagreement",
+    "ordering_in_public": "Ordering in public",
+    "introducing_yourself": "Introducing yourself",
+    "presenting_in_class": "Presenting in class",
+    "refusing_peer_pressure": "Saying no to peer pressure",
+    "asking_for_a_date": "Asking someone out"
+  }
+}

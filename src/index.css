@@ -1,0 +1,168 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+
+/* User-controlled text size: changes ONLY the text base, not layout/spacing.
+   Combined with the em-based text-* overrides below, this scales text without
+   resizing buttons, padding, gaps, or anything else. */
+html.text-size-sm body { font-size: 14px; }
+html.text-size-md body { font-size: 16px; }
+html.text-size-lg body { font-size: 18px; }
+
+/* Override Tailwind's text-* utilities so font-size becomes em (relative to
+   body) instead of rem (relative to html). That way they follow the user's
+   text-size choice without inflating layout dimensions. */
+@layer utilities {
+  .text-xs    { font-size: 0.75em; }
+  .text-sm    { font-size: 0.875em; }
+  .text-base  { font-size: 1em; }
+  .text-lg    { font-size: 1.125em; }
+  .text-xl    { font-size: 1.25em; }
+  .text-2xl   { font-size: 1.5em; }
+  .text-3xl   { font-size: 1.875em; }
+  .text-4xl   { font-size: 2.25em; }
+  .text-\[10px\] { font-size: 0.625em; }
+  .text-\[11px\] { font-size: 0.6875em; }
+  .text-\[0\.85em\] { font-size: 0.85em; }
+}
+
+/* Prevent any horizontal scroll/jiggle on iOS WebView */
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-x: none;
+}
+#root {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: 'Nunito', ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 0% -10%, #ede9fe 0%, transparent 60%),
+    radial-gradient(1000px 600px at 100% 0%, #dbeafe 0%, transparent 55%),
+    #f8fafc;
+  background-attachment: fixed;
+  -webkit-tap-highlight-color: transparent;
+  color: #0f172a;
+  transition: background-color 200ms ease;
+}
+
+/* Dark theme — restrained, professional. Subtle hint of the brand colors at the
+   corners, mostly deep neutral. Avoids the over-saturated "AI generator" feel. */
+html.dark body {
+  background:
+    radial-gradient(900px 500px at 0% -20%, rgba(139, 92, 246, 0.10) 0%, transparent 60%),
+    radial-gradient(800px 500px at 100% -10%, rgba(56, 189, 248, 0.08) 0%, transparent 55%),
+    #020617;
+  color: #e2e8f0;
+}
+
+/* Safe-area utilities — applied to the actual header / login containers.
+   We avoid putting safe-area padding on <body> because iOS recalculates
+   env(safe-area-inset-top) to 0 while the on-screen keyboard is showing;
+   when the keyboard closes, the body padding has already collapsed and
+   the layout gets stuck in a weird intermediate state. */
+.pt-safe { padding-top: max(1rem, env(safe-area-inset-top)); }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+/* Bottom-nav padding: must clear the iOS home-gesture zone so first-tap
+   works reliably. Apple's recommended value is env(safe-area-inset-bottom)
+   (~34pt on Face-ID iPhones, 0 on devices without a home indicator). */
+.pb-safe-nav { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+.mb-safe-nav { margin-bottom: env(safe-area-inset-bottom); }
+
+/* iOS auto-zooms when an input has font-size <16px and the user taps to focus.
+   Force >=16px on text inputs and textareas only, with !important to win
+   over Tailwind's `text-sm` utility class. Buttons keep whatever size the UI sets. */
+@layer base {
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="number"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="url"],
+  input:not([type]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+html[lang="he"], html[lang="he"] body, [dir="rtl"] {
+  font-family: 'Heebo', 'Nunito', 'Arial Hebrew', sans-serif;
+  letter-spacing: -0.005em;
+}
+html[lang="he"] input, html[lang="he"] textarea, html[lang="he"] select, html[lang="he"] button {
+  font-family: inherit;
+}
+html[lang="he"] .font-display, [dir="rtl"] .font-display {
+  font-family: 'Heebo', 'Fredoka', 'Nunito', 'Arial Hebrew', sans-serif;
+  font-weight: 800;
+}
+
+@layer components {
+  .card {
+    @apply bg-white dark:bg-slate-800/80 dark:backdrop-blur rounded-3xl shadow-soft p-5 dark:shadow-none dark:border dark:border-slate-700/50;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-bold transition active:scale-[0.98];
+  }
+  .btn-primary {
+    @apply btn bg-violet2 text-white shadow-pop hover:bg-violet1;
+  }
+  .btn-ghost {
+    @apply btn bg-white dark:bg-slate-800 text-ink dark:text-slate-100 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700;
+  }
+}
+
+/* AI typing indicator — three bouncing dots used in the Helper while waiting on the AI. */
+.typing-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.typing-dots > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.5;
+  animation: typing-bounce 1.2s infinite ease-in-out;
+}
+.typing-dots > span:nth-child(2) { animation-delay: 0.15s; }
+.typing-dots > span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Mission-complete celebration — checkbox punch + ring pulse */
+@keyframes mission-punch {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  70% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+@keyframes ring-pulse {
+  0% { transform: scale(0.5); opacity: 0.7; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.mission-celebrate {
+  animation: mission-punch 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mission-celebrate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 3px solid #34d399;
+  animation: ring-pulse 700ms ease-out;
+  pointer-events: none;
+}

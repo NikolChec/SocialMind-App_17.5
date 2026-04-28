@@ -1,0 +1,130 @@
+{
+  "app": { "name": "SocialMind" },
+  "nav": { "recap": "סיכום", "missions": "משימות", "helper": "עוזר" },
+  "common": {
+    "loading": "טוען…",
+    "send": "שלח",
+    "back": "→ חזור",
+    "today": "היום",
+    "yesterday": "אתמול",
+    "logout": "התנתק"
+  },
+  "auth": {
+    "title": "ברוך שובך",
+    "subtitle": "התחבר כדי להמשיך במסע שלך",
+    "username": "שם משתמש",
+    "password": "סיסמה",
+    "signin": "התחבר",
+    "signing_in": "מתחבר…",
+    "invalid": "שם המשתמש או הסיסמה אינם נכונים. נסה שוב."
+  },
+  "recap": {
+    "welcome": "ברוך שובך,",
+    "stat_streak": "ימים ברצף",
+    "stat_missions": "משימות",
+    "stat_sessions": "מפגשי VR",
+    "section_title": "מה עשית ב-VR",
+    "good_parts": "מה עשית טוב",
+    "ai_quote_label": "ציטוט מה-VR",
+    "no_sessions": "עדיין לא היה לך מפגש VR. ברגע שתעשה אחד, הדגשים יופיעו כאן.",
+    "good": {
+      "completed_scenario": "השלמת את הסיטואציה — כל הכבוד!",
+      "spoke_clearly": "דיברת בבירור ושיתפת את המחשבות שלך.",
+      "stayed_positive": "נשארת חיובי ופתוח לאורך השיחה.",
+      "responded_quickly": "הגבת מהר — לא קפאת.",
+      "took_turns": "השתתפת ב-{{n}} סבבים — זה תרגול אמיתי.",
+      "showed_up": "הופעת וניסית — זה הצעד הכי קשה."
+    }
+  },
+  "missions": {
+    "today_title": "המשימות של היום",
+    "today_subtitle": "המשימות נוצרו ממה שתרגלת ב-VR. נסה אותן בחיים האמיתיים — צעדים קטנים נחשבים!",
+    "earlier": "מוקדם יותר השבוע",
+    "empty": "אין עדיין משימות. נסה מפגש VR והן יופיעו כאן.",
+    "diff_easy": "קל",
+    "diff_medium": "בינוני",
+    "diff_hard": "קשה",
+    "xp": "{{n}} XP",
+    "mark_done": "סמן כהושלם",
+    "mark_not_done": "בטל סימון",
+    "reflect_placeholder": "איך הלך? (לא חובה)",
+    "save": "שמור",
+    "template": {
+      "joining_group_conversation": {
+        "title": "תגיד שלום היום למישהו חדש",
+        "description": "בדיוק כמו שתרגלת ב-VR — נסה את זה פעם אחת בחיים האמיתיים. תלמיד אחר, שכן, מישהו."
+      },
+      "asking_teacher_for_help": {
+        "title": "שאל מורה שאלה אחת בכיתה",
+        "description": "לא משנה אם היא קטנה — תרגל את הרגע של הרמת היד."
+      },
+      "introducing_yourself": {
+        "title": "תציג את עצמך למישהו חדש",
+        "description": "שם ופרט אחד עליך. זאת כל המשימה."
+      },
+      "handling_disagreement": {
+        "title": "שתף דעה שונה ברוגע",
+        "description": "כשמישהו אומר משהו שאינך מסכים איתו, נסה: \"אני רואה את זה קצת אחרת — אפשר לשתף?\""
+      },
+      "ordering_in_public": {
+        "title": "הזמן משהו בעצמך",
+        "description": "קפיטריה, קיוסק, חנות — הזמן בלי לבקש ממישהו אחר לעשות זאת בשבילך."
+      },
+      "presenting_in_class": {
+        "title": "התנדב פעם אחת לתת תשובה",
+        "description": "הרם את היד פעם אחת היום, אפילו לשאלה קלה. תרגל את ההרגשה."
+      },
+      "refusing_peer_pressure": {
+        "title": "תרגל לומר \"לא תודה\"",
+        "description": "\"לא\" קטן וידידותי למשהו שאינך רוצה לעשות. אינך חייב להסביר."
+      }
+    }
+  },
+  "helper": {
+    "title": "עוזר",
+    "intro": "היי! אני כאן כדי לעזור לך להתאמן. שאל אותי כל דבר על סיטואציות חברתיות — אין שאלה טיפשית.",
+    "placeholder": "שאל אותי…",
+    "thinking": "חושב…",
+    "unavailable": "העוזר לא זמין כרגע. נסה שוב בעוד רגע.",
+    "starter_1": "איך מתחילים שיחה?",
+    "starter_2": "מה לעשות אם קופאים כשקוראים בשם?",
+    "starter_3": "איך אפשר להרגיש פחות לחוצים?"
+  },
+  "language": {
+    "label": "שפה",
+    "en": "English",
+    "he": "עברית",
+    "ru": "Русский"
+  },
+  "settings": {
+    "title": "הגדרות",
+    "profile": "פרופיל",
+    "grade": "כיתה {{n}}",
+    "preferences": "העדפות",
+    "language": "שפה",
+    "text_size": "גודל טקסט",
+    "text_size_small": "קטן",
+    "text_size_medium": "בינוני",
+    "text_size_large": "גדול",
+    "theme": "ערכת נושא",
+    "theme_light": "בהיר",
+    "theme_dark": "כהה",
+    "theme_system": "מערכת",
+    "about": "אודות",
+    "version": "גרסה",
+    "privacy": "המידע שלך פרטי",
+    "privacy_detail": "מפגשי ה-VR והצ'אטים שלך נשארים בינך לבין הפסיכולוג שלך.",
+    "logout": "התנתק",
+    "close": "סגור"
+  },
+  "scenarios": {
+    "asking_teacher_for_help": "לבקש עזרה ממורה",
+    "joining_group_conversation": "להצטרף לשיחה קבוצתית",
+    "handling_disagreement": "להתמודד עם חוסר הסכמה",
+    "ordering_in_public": "להזמין במקום ציבורי",
+    "introducing_yourself": "להציג את עצמך",
+    "presenting_in_class": "להציג בכיתה",
+    "refusing_peer_pressure": "לסרב ללחץ חברתי",
+    "asking_for_a_date": "להזמין מישהו לדייט"
+  }
+}
