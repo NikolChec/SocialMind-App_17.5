@@ -1,14 +1,33 @@
 node_modules
 dist
 build
+release
 .env
-.env.local
-*.db
-*.db-journal
-*.db-shm
-*.db-wal
-.DS_Store
+.env.*
 .vite
 coverage
-release
-*.tsbuildinfo
+
+# iOS
+ios/Pods
+ios/build
+ios/DerivedData
+ios/App/Pods
+ios/App/build
+ios/App/Podfile.lock
+ios/App/App/public
+
+# Android
+android/.gradle
+android/app/build
+android/build
+android/local.properties
+android/app/release
+android/.idea
+android/captures
+android/.DS_Store
+android/app/src/main/assets/public
+android/capacitor.settings.gradle
+
+# OS
+.DS_Store
+*.log

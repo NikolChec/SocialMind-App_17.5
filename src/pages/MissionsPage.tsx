@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18next from 'i18next';
 import confetti from 'canvas-confetti';
-import { Check, Sparkles, Zap } from 'lucide-react';
+import { Check, Sparkles, Zap, Trash2 } from 'lucide-react';
 import type { ChildMission } from '@socialmind/shared';
 import { api } from '../lib/api';
 
@@ -69,6 +69,17 @@ export function MissionsPage() {
     }
   }
 
+  async function remove(m: ChildMission) {
+    if (!confirm(t('missions.confirm_delete'))) return;
+    setBusyId(m.id);
+    try {
+      await api.deleteMission(m.id);
+      setMissions((prev) => (prev ?? []).filter((x) => x.id !== m.id));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   if (missions === null) return <div className="text-slate-500 text-sm">{t('common.loading')}</div>;
   if (missions.length === 0) return <div className="card text-sm text-slate-600">{t('missions.empty')}</div>;
 
@@ -87,7 +98,7 @@ export function MissionsPage() {
 
       <section className="space-y-3">
         {today.map((m) => (
-          <MissionCard key={m.id} mission={m} busy={busyId === m.id} onToggle={toggle} />
+          <MissionCard key={m.id} mission={m} busy={busyId === m.id} onToggle={toggle} onDelete={remove} />
         ))}
       </section>
 
@@ -96,7 +107,7 @@ export function MissionsPage() {
           <h3 className="font-display text-sm text-slate-500 dark:text-slate-400 px-1 mb-2">{t('missions.earlier')}</h3>
           <div className="space-y-3">
             {other.map((m) => (
-              <MissionCard key={m.id} mission={m} busy={busyId === m.id} onToggle={toggle} />
+              <MissionCard key={m.id} mission={m} busy={busyId === m.id} onToggle={toggle} onDelete={remove} />
             ))}
           </div>
         </section>
@@ -109,10 +120,12 @@ function MissionCard({
   mission,
   busy,
   onToggle,
+  onDelete,
 }: {
   mission: ChildMission;
   busy: boolean;
   onToggle: (m: ChildMission, reflection?: string) => void;
+  onDelete: (m: ChildMission) => void;
 }) {
   const { t } = useTranslation();
   const [showReflect, setShowReflect] = useState(false);
@@ -163,7 +176,19 @@ function MissionCard({
           {done && <Check size={16} strokeWidth={3} />}
         </button>
         <div className="flex-1 min-w-0">
-          <h3 className={`font-display text-base dark:text-slate-100 ${done ? 'line-through' : ''}`}>{missionTitle(mission, t)}</h3>
+          <div className="flex items-start justify-between gap-2">
+            <h3 className={`font-display text-base dark:text-slate-100 flex-1 ${done ? 'line-through' : ''}`}>{missionTitle(mission, t)}</h3>
+            <button
+              type="button"
+              onClick={() => onDelete(mission)}
+              disabled={busy}
+              aria-label={t('missions.delete')}
+              title={t('missions.delete')}
+              className="size-7 grid place-items-center rounded-full text-slate-400 hover:text-rose hover:bg-rose/10 disabled:opacity-50 shrink-0"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{missionDescription(mission, t)}</p>
           <div className="flex items-center gap-2 mt-3 flex-wrap">
             <span className={`pill ${diffColor}`}>{t(`missions.diff_${mission.difficulty}`)}</span>

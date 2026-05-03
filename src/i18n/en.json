@@ -16,7 +16,17 @@
     "password": "Password",
     "signin": "Sign in",
     "signing_in": "Signing in…",
-    "invalid": "That username or password didn't work. Try again."
+    "invalid": "That username or password didn't work. Try again.",
+    "otp_title": "One more step",
+    "otp_subtitle": "We sent a 6-digit code to {{email}}. Open your email and type it below.",
+    "otp_code": "Verification code",
+    "otp_verify": "Verify and sign in",
+    "otp_back": "Back to sign in",
+    "otp_trust_device": "Remember this device for 30 days",
+    "otp_wrong": "That code doesn't match. Try again.",
+    "otp_expired": "That code expired — sign in again to get a new one.",
+    "otp_locked": "Too many wrong tries. Sign in again to get a new code.",
+    "otp_not_delivered": "Email service is offline — ask your school admin."
   },
   "recap": {
     "welcome": "Welcome back,",
@@ -49,6 +59,8 @@
     "mark_not_done": "Mark not done",
     "reflect_placeholder": "How did it go? (optional)",
     "save": "Save",
+    "delete": "Remove mission",
+    "confirm_delete": "Remove this mission? It will disappear from your list.",
     "template": {
       "joining_group_conversation": {
         "title": "Say hi to one new person today",
@@ -88,7 +100,13 @@
     "unavailable": "Helper is offline right now. Try again in a sec.",
     "starter_1": "How do I start a conversation?",
     "starter_2": "What if I freeze when called on?",
-    "starter_3": "How can I feel less nervous?"
+    "starter_3": "How can I feel less nervous?",
+    "privacy_off": "Hide from parents",
+    "privacy_on": "Hidden from parents",
+    "menu_more": "More options",
+    "menu_reset": "Reset chat",
+    "menu_reset_hint": "Clears the chat in this app. Your school's clinical team still keeps a record.",
+    "confirm_reset": "Clear this chat? It will disappear from your screen."
   },
   "language": {
     "label": "Language",
