@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Languages, Check } from 'lucide-react';
 import { LANGS, type LangCode } from '../i18n';
-import { api, getToken } from '../lib/api';
 
 const SHORT: Record<LangCode, string> = { en: 'EN', he: 'HE', ru: 'RU' };
 
@@ -24,9 +23,6 @@ export function LanguageSwitcher({ variant = 'compact' }: { variant?: 'compact' 
   function change(code: LangCode) {
     i18n.changeLanguage(code);
     setOpen(false);
-    if (getToken()) {
-      api.setLang(code).catch(() => {});
-    }
   }
 
   function langClass(code: LangCode, active: boolean): string {

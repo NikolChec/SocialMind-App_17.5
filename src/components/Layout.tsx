@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Sparkles, Target, MessageCircleHeart, Settings } from 'lucide-react';
+import { Home, Sparkles, MessageCircleHeart, TrendingUp, Settings } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { SettingsSheet } from './SettingsSheet';
 
 const tabs = [
-  { to: '/', key: 'recap', icon: Sparkles },
-  { to: '/missions', key: 'missions', icon: Target },
+  { to: '/', key: 'home', icon: Home },
+  { to: '/practice', key: 'practice', icon: Sparkles },
   { to: '/helper', key: 'helper', icon: MessageCircleHeart },
+  { to: '/progress', key: 'progress', icon: TrendingUp },
 ] as const;
 
 export function Layout() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const { child } = useAuth();
+  const { student } = useAuth();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const active = tabs.find((tab) => (tab.to === '/' ? pathname === '/' : pathname.startsWith(tab.to))) ?? tabs[0];
 
@@ -27,10 +28,10 @@ export function Layout() {
         </div>
         <button
           onClick={() => setSettingsOpen(true)}
-          aria-label={t('settings.title')}
+          aria-label="Settings"
           className="relative size-12 rounded-full bg-gradient-to-br from-violet1 to-sky2 grid place-items-center text-white font-bold shadow-pop hover:shadow-lg transition group"
         >
-          <span>{child?.display_name.slice(0, 1).toUpperCase() ?? '?'}</span>
+          <span>{student?.name.slice(0, 1).toUpperCase() ?? '?'}</span>
           <span className="absolute -bottom-0.5 -end-0.5 size-5 rounded-full bg-white shadow grid place-items-center text-violet2 group-hover:bg-violet2 group-hover:text-white transition">
             <Settings size={11} strokeWidth={2.6} />
           </span>
@@ -64,8 +65,8 @@ export function Layout() {
         </div>
       </nav>
 
-      {settingsOpen && child && (
-        <SettingsSheet child={child} onClose={() => setSettingsOpen(false)} />
+      {settingsOpen && student && (
+        <SettingsSheet student={student} onClose={() => setSettingsOpen(false)} />
       )}
     </div>
   );

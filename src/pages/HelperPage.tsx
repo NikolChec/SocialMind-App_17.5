@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Lock, Send, Sparkles, MoreVertical, RotateCcw } from 'lucide-react';
+import { Send, Sparkles, MoreVertical, RotateCcw } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import { api, type HelperMessage } from '../lib/api';
+import { getHelperReply } from '../lib/helperAi';
 import { useAuth } from '../lib/auth';
 
 interface UIMsg {
@@ -10,14 +10,13 @@ interface UIMsg {
   text: string;
 }
 
-const STORAGE_PREFIX = 'socialmind.child.helper.';
+const STORAGE_PREFIX = 'socialmind.student.helper.';
 
 export function HelperPage() {
   const { t, i18n } = useTranslation();
-  const { child } = useAuth();
-  const storageKey = child ? `${STORAGE_PREFIX}${child.id}` : null;
+  const { student } = useAuth();
+  const storageKey = student ? `${STORAGE_PREFIX}${student.id}` : null;
 
-  // Restore from localStorage on first render. Falls back to the intro greeting.
   const [messages, setMessages] = useState<UIMsg[]>(() => {
     if (storageKey) {
       try {
@@ -32,11 +31,7 @@ export function HelperPage() {
   });
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  // When on, the next message is hidden from parents/teachers — only the kid's psychologist
-  // and the school admin can see it. Helps the child speak openly without surveillance worry.
-  const [privateMode, setPrivateMode] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -44,7 +39,6 @@ export function HelperPage() {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, busy]);
 
-  // Persist messages to localStorage so the chat survives navigation away from this page.
   useEffect(() => {
     if (!storageKey) return;
     try {
@@ -52,7 +46,6 @@ export function HelperPage() {
     } catch { /* quota; ignore */ }
   }, [messages, storageKey]);
 
-  // Close the more-options menu when clicking outside.
   useEffect(() => {
     if (!menuOpen) return;
     function onClick(e: MouseEvent) {
@@ -67,7 +60,6 @@ export function HelperPage() {
   function resetChat() {
     if (!confirm(t('helper.confirm_reset'))) return;
     setMessages([{ role: 'helper', text: t('helper.intro') }]);
-    setError(null);
     setMenuOpen(false);
     if (storageKey) {
       try { localStorage.removeItem(storageKey); } catch { /* ignore */ }
@@ -77,34 +69,22 @@ export function HelperPage() {
   async function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
-    setError(null);
     const next: UIMsg[] = [...messages, { role: 'me', text: trimmed }];
     setMessages(next);
     setDraft('');
     setBusy(true);
 
-    const apiMessages: HelperMessage[] = next
-      .filter((m, i) => !(i === 0 && m.role === 'helper'))
-      .map((m) => ({
-        role: m.role === 'me' ? 'user' : 'assistant',
-        content: m.text,
-      }));
-
-    // Typewriter effect: server streams tokens (multi-char chunks), but we drain a
-    // character buffer at a fixed cadence so on-screen text grows letter-by-letter.
+    // Same drain-buffer typewriter as practice + helper before. Works for both
+    // SSE deltas and the all-at-once canned fallback.
     const buffer: string[] = [];
     let started = false;
     let streamDone = false;
-
-    const TICK_MS = 18;            // ~55 chars/sec base speed
+    const TICK_MS = 18;
     const drainTimer = setInterval(() => {
       if (buffer.length === 0) {
-        if (streamDone) {
-          clearInterval(drainTimer);
-        }
+        if (streamDone) clearInterval(drainTimer);
         return;
       }
-      // Catch up if the buffer is getting long: drain more chars per tick.
       const chunkSize = buffer.length > 200 ? 5 : buffer.length > 60 ? 2 : 1;
       const slice = buffer.splice(0, chunkSize).join('');
       if (!started) {
@@ -122,16 +102,26 @@ export function HelperPage() {
       }
     }, TICK_MS);
 
+    // Skip the first synthetic helper intro line when sending to the model —
+    // it's our local copy, not part of the conversation.
+    const apiMessages = next
+      .filter((m, i) => !(i === 0 && m.role === 'helper'))
+      .map((m) => ({
+        role: m.role === 'me' ? ('user' as const) : ('assistant' as const),
+        content: m.text,
+      }));
+
     try {
-      await api.helperChatStream(apiMessages, i18n.language, (delta) => {
+      const reply = await getHelperReply(apiMessages, i18n.language, (delta) => {
         for (const ch of delta) buffer.push(ch);
-      }, privateMode);
-      streamDone = true;
+      });
+      if (!started && buffer.length === 0) {
+        for (const ch of reply) buffer.push(ch);
+      }
     } catch {
-      streamDone = true;
-      clearInterval(drainTimer);
-      setError(t('helper.unavailable'));
+      for (const ch of "Sorry, I'm not sure how to answer that. Can you try a different question?") buffer.push(ch);
     } finally {
+      streamDone = true;
       setBusy(false);
     }
   }
@@ -180,7 +170,7 @@ export function HelperPage() {
               className={`max-w-[85%] rounded-3xl px-4 py-2.5 text-sm shadow-soft ${
                 m.role === 'me'
                   ? 'bg-violet2 text-white rounded-br-md whitespace-pre-wrap'
-                  : 'bg-white dark:bg-slate-800 text-ink dark:text-slate-100 rounded-bl-md chat-md'
+                  : 'bg-white dark:bg-slate-800 text-ink dark:text-slate-100 rounded-bl-md'
               }`}
             >
               {m.role === 'helper' && (
@@ -217,11 +207,6 @@ export function HelperPage() {
             </div>
           </div>
         )}
-        {error && (
-          <div className="text-xs text-rose font-semibold rounded-xl bg-rose/10 px-3 py-2">
-            {error}
-          </div>
-        )}
         <div ref={endRef} />
       </div>
 
@@ -238,20 +223,6 @@ export function HelperPage() {
           ))}
         </div>
       )}
-
-      <button
-        type="button"
-        onClick={() => setPrivateMode((v) => !v)}
-        className={`mb-2 self-start inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border transition ${
-          privateMode
-            ? 'bg-violet2 text-white border-violet2 shadow-pop'
-            : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-violet2 hover:text-violet2'
-        }`}
-        aria-pressed={privateMode}
-      >
-        <Lock size={12} />
-        {t(privateMode ? 'helper.privacy_on' : 'helper.privacy_off')}
-      </button>
 
       <form
         className="flex items-center gap-2"

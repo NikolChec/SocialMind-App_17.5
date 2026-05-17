@@ -2,14 +2,14 @@ import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { X, LogOut, Info, ShieldCheck, Type, Sun, Moon, Smartphone, Globe } from 'lucide-react';
-import type { ChildAuthUser } from '@socialmind/shared';
 import { useAuth } from '../lib/auth';
+import type { StudentProfile } from '../lib/studentStore';
 import { useTextSize, useTheme, type Theme } from '../lib/preferences';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 const APP_VERSION = '0.1.0';
 
-export function SettingsSheet({ child, onClose }: { child: ChildAuthUser; onClose: () => void }) {
+export function SettingsSheet({ student, onClose }: { student: StudentProfile; onClose: () => void }) {
   const { t } = useTranslation();
   const { logout } = useAuth();
   const nav = useNavigate();
@@ -52,11 +52,11 @@ export function SettingsSheet({ child, onClose }: { child: ChildAuthUser; onClos
           <Section title={t('settings.profile')}>
             <div className="card flex items-center gap-3">
               <div className="size-12 rounded-full bg-gradient-to-br from-violet1 to-sky2 grid place-items-center text-white font-bold shadow-pop">
-                {child.display_name.slice(0, 1).toUpperCase()}
+                {student.name.slice(0, 1).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <div className="font-display text-base truncate dark:text-slate-100">{child.display_name}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">{t('settings.grade', { n: child.grade })}</div>
+                <div className="font-display text-base truncate dark:text-slate-100">{student.name}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('settings.grade', { n: student.grade })}</div>
               </div>
             </div>
           </Section>

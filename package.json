@@ -23,7 +23,7 @@
     "@capacitor/android": "^6.2.1",
     "@capacitor/core": "^6.2.0",
     "@capacitor/ios": "^6.2.0",
-    "@socialmind/shared": "*",
+    "@socialmind/shared": "file:./shared",
     "canvas-confetti": "^1.9.3",
     "i18next": "^23.16.8",
     "i18next-browser-languagedetector": "^8.0.2",

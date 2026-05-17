@@ -1,72 +1,70 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
-import type { ChildAuthUser } from '@socialmind/shared';
-import { api, getToken, setToken } from './api';
-
-export interface OtpChallenge {
-  otp_token: string;
-  email_hint: string;
-  delivered: boolean;
-}
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  clearCurrent,
+  getCurrent,
+  login as storeLogin,
+  signUp as storeSignUp,
+  StudentStoreError,
+  updateCurrent,
+  type SignUpInput,
+  type StudentProfile,
+} from './studentStore';
 
 interface AuthCtx {
-  child: ChildAuthUser | null;
+  student: StudentProfile | null;
   loading: boolean;
-  /** Returns null when login completed; returns a challenge when 2FA is required. */
-  login: (username: string, password: string) => Promise<OtpChallenge | null>;
-  verifyOtp: (otp_token: string, code: string, trust_device: boolean) => Promise<void>;
+  login: (email: string, password: string) => Promise<StudentProfile>;
+  signUp: (input: SignUpInput) => Promise<StudentProfile>;
+  /** Mutate the active profile (used by onboarding / practice flow). */
+  updateProfile: (patch: Partial<StudentProfile>) => StudentProfile | null;
+  /** Force-refresh `student` from localStorage (e.g. after a recordPractice call). */
+  refresh: () => void;
   logout: () => void;
 }
 
 const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [child, setChild] = useState<ChildAuthUser | null>(null);
+  const [student, setStudent] = useState<StudentProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const { i18n } = useTranslation();
 
   useEffect(() => {
-    const token = getToken();
-    if (!token) { setLoading(false); return; }
-    api.me()
-      .then((c) => {
-        setChild(c);
-        if (c.preferred_lang && c.preferred_lang !== i18n.language) {
-          i18n.changeLanguage(c.preferred_lang);
-        }
-      })
-      .catch(() => setToken(null))
-      .finally(() => setLoading(false));
-  }, [i18n]);
+    setStudent(getCurrent());
+    setLoading(false);
+  }, []);
 
-  async function login(username: string, password: string): Promise<OtpChallenge | null> {
-    const res = await api.login(username, password);
-    if ('requires_2fa' in res) {
-      return { otp_token: res.otp_token, email_hint: res.email_hint, delivered: res.delivered };
-    }
-    setToken(res.token);
-    setChild(res.child);
-    if (res.child.preferred_lang && res.child.preferred_lang !== i18n.language) {
-      i18n.changeLanguage(res.child.preferred_lang);
-    }
-    return null;
-  }
+  const login = useCallback(async (email: string, password: string) => {
+    const p = storeLogin(email, password);
+    setStudent(p);
+    return p;
+  }, []);
 
-  async function verifyOtp(otp_token: string, code: string, trust_device: boolean) {
-    const res = await api.verifyOtp(otp_token, code, trust_device);
-    setToken(res.token);
-    setChild(res.child);
-    if (res.child.preferred_lang && res.child.preferred_lang !== i18n.language) {
-      i18n.changeLanguage(res.child.preferred_lang);
-    }
-  }
+  const signUp = useCallback(async (input: SignUpInput) => {
+    const p = storeSignUp(input);
+    setStudent(p);
+    return p;
+  }, []);
 
-  function logout() {
-    setToken(null);
-    setChild(null);
-  }
+  const updateProfile = useCallback((patch: Partial<StudentProfile>) => {
+    const next = updateCurrent(patch);
+    if (next) setStudent(next);
+    return next;
+  }, []);
 
-  return <Ctx.Provider value={{ child, loading, login, verifyOtp, logout }}>{children}</Ctx.Provider>;
+  const refresh = useCallback(() => {
+    setStudent(getCurrent());
+  }, []);
+
+  const logout = useCallback(() => {
+    clearCurrent();
+    setStudent(null);
+  }, []);
+
+  return (
+    <Ctx.Provider value={{ student, loading, login, signUp, updateProfile, refresh, logout }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export function useAuth() {
@@ -74,3 +72,5 @@ export function useAuth() {
   if (!v) throw new Error('useAuth outside AuthProvider');
   return v;
 }
+
+export { StudentStoreError };
