@@ -6,6 +6,7 @@
 // backend, so the canned path is what'll actually fire in practice.
 
 import { api, type HelperMessage } from './api';
+import { detectCrisis, SAFETY_MESSAGE } from './safety';
 
 export const PRACTICE_SCENARIO = {
   id: 'joining_group_break',
@@ -29,19 +30,42 @@ const PERSONA_BRIEFING = `Please roleplay with me. You are a 9th-grade student n
 export interface PracticeTurn {
   role: 'noa' | 'me';
   text: string;
+  // Marks a Noa reply that broke character to deliver a safety message.
+  // Optional + backwards-compatible with PracticeFeedbackPage consumers.
+  safety?: boolean;
+}
+
+export type NoaReplySource = 'streamed' | 'canned' | 'safety';
+
+export interface NoaReply {
+  text: string;
+  source: NoaReplySource;
 }
 
 /**
- * Get Noa's next reply. Streams via SSE when the backend is available,
- * otherwise resolves with a canned line and never calls onDelta.
+ * Get Noa's next reply.
  *
- * Returns the full assembled reply.
+ * - Runs a safety filter on the student's last message FIRST. If self-harm,
+ *   suicide, severe distress, or body-shaming language is detected, returns
+ *   a supportive safety message and never contacts the model.
+ * - Otherwise streams via SSE (calling onDelta for each chunk) when the
+ *   backend is reachable.
+ * - Falls back to a canned reply on any error or empty response. onDelta is
+ *   NOT called on the canned/safety paths — the caller must seed its render
+ *   buffer from the returned text in that case.
  */
 export async function getNoaReply(
   conversation: PracticeTurn[],
   lang: string,
   onDelta: (delta: string) => void,
-): Promise<string> {
+): Promise<NoaReply> {
+  // Safety filter — runs BEFORE the AI call so flagged content never leaves
+  // the device. The student's most recent message is the one being evaluated.
+  const lastUser = [...conversation].reverse().find((t) => t.role === 'me');
+  if (lastUser && detectCrisis(lastUser.text).triggered) {
+    return { text: SAFETY_MESSAGE, source: 'safety' };
+  }
+
   // Frame the conversation for the backend: persona briefing + Noa's opener +
   // the actual back-and-forth. Mapping: 'me' → user, 'noa' → assistant.
   const apiMessages: HelperMessage[] = [
@@ -56,9 +80,9 @@ export async function getNoaReply(
   try {
     const reply = await api.helperChatStream(apiMessages, lang, onDelta);
     if (reply.trim().length === 0) throw new Error('empty_reply');
-    return reply;
+    return { text: reply, source: 'streamed' };
   } catch {
-    return cannedNoaReply(conversation);
+    return { text: cannedNoaReply(conversation), source: 'canned' };
   }
 }
 

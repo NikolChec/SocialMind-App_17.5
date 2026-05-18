@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Send, X, User, Sparkles, Mic, MicOff, Volume2 } from 'lucide-react';
+import { Send, X, User, Sparkles, Mic, MicOff, Volume2, HeartHandshake } from 'lucide-react';
 import { PRACTICE_SCENARIO, getNoaReply, type PracticeTurn } from '../lib/practiceAi';
 import { useSpeech, speak } from '../lib/speech';
 
@@ -72,15 +72,27 @@ export function PracticePage() {
     let streamDone = false;
     let spokenOnce = false;
     let assembledReply = '';
+    let isSafety = false;
 
     const TICK_MS = 22;
     const drainTimer = setInterval(() => {
       if (buffer.length === 0) {
         if (streamDone) {
           clearInterval(drainTimer);
+          // Reconcile the rendered noa turn with assembledReply. Defends
+          // against backend bugs that could re-emit content via the delta
+          // stream (which would otherwise look like Noa repeating herself).
+          if (started && assembledReply.length > 0) {
+            setConversation((prev) => {
+              const copy = prev.slice();
+              const last = copy[copy.length - 1];
+              if (last && last.role === 'noa' && last.text !== assembledReply) {
+                copy[copy.length - 1] = { ...last, text: assembledReply };
+              }
+              return copy;
+            });
+          }
           // Speak the full reply once the on-screen text finishes typing out.
-          // We do this from the drain loop (not the send awaiter) so audio
-          // syncs with the visual delivery.
           if (!spokenOnce && ttsSupported && assembledReply.trim().length > 0) {
             spokenOnce = true;
             speak(assembledReply, i18n.language);
@@ -92,13 +104,13 @@ export function PracticePage() {
       const slice = buffer.splice(0, chunkSize).join('');
       if (!started) {
         started = true;
-        setConversation((prev) => [...prev, { role: 'noa', text: slice }]);
+        setConversation((prev) => [...prev, { role: 'noa', text: slice, safety: isSafety }]);
       } else {
         setConversation((prev) => {
           const copy = prev.slice();
           const last = copy[copy.length - 1];
           if (last && last.role === 'noa') {
-            copy[copy.length - 1] = { role: 'noa', text: last.text + slice };
+            copy[copy.length - 1] = { ...last, text: last.text + slice };
           }
           return copy;
         });
@@ -106,18 +118,49 @@ export function PracticePage() {
     }, TICK_MS);
 
     try {
-      const reply = await getNoaReply(next, i18n.language, (delta) => {
+      const result = await getNoaReply(next, i18n.language, (delta) => {
         for (const ch of delta) buffer.push(ch);
       });
-      assembledReply = reply;
-      // Canned-fallback path: onDelta never fires, so seed the buffer here.
-      if (!started && buffer.length === 0) {
-        for (const ch of reply) buffer.push(ch);
+      assembledReply = result.text;
+      isSafety = result.source === 'safety';
+
+      if (result.source !== 'streamed') {
+        // Canned + safety paths never call onDelta. Drop any partial chunks
+        // a failed in-flight stream may have left in the buffer and replace
+        // them with the canonical reply. If a noa turn was already started
+        // (partial streaming before the fallback), overwrite its text
+        // wholesale so the student doesn't see streamed + canned stitched
+        // together as a duplicate.
+        buffer.length = 0;
+        if (started) {
+          setConversation((prev) => {
+            const copy = prev.slice();
+            const last = copy[copy.length - 1];
+            if (last && last.role === 'noa') {
+              copy[copy.length - 1] = { role: 'noa', text: assembledReply, safety: isSafety };
+            }
+            return copy;
+          });
+        } else {
+          for (const ch of assembledReply) buffer.push(ch);
+        }
       }
     } catch {
       const oops = "Sorry, I didn't catch that. Want to try again?";
       assembledReply = oops;
-      for (const ch of oops) buffer.push(ch);
+      buffer.length = 0;
+      if (started) {
+        setConversation((prev) => {
+          const copy = prev.slice();
+          const last = copy[copy.length - 1];
+          if (last && last.role === 'noa') {
+            copy[copy.length - 1] = { role: 'noa', text: oops };
+          }
+          return copy;
+        });
+      } else {
+        for (const ch of oops) buffer.push(ch);
+      }
     } finally {
       streamDone = true;
       setBusy(false);
@@ -280,6 +323,33 @@ function ChatBubble({ turn, ttsLang, ttsSupported }: { turn: PracticeTurn; ttsLa
       <div className="flex justify-end">
         <div className="max-w-[85%] bg-violet2 text-white rounded-3xl rounded-br-md px-4 py-2.5 text-sm shadow-soft whitespace-pre-wrap">
           {turn.text}
+        </div>
+      </div>
+    );
+  }
+  if (turn.safety) {
+    // Noa has broken character to deliver a supportive safety message. The
+    // distinct styling cues the student that this is real-world guidance, not
+    // part of the roleplay.
+    return (
+      <div className="flex justify-start">
+        <div className="max-w-[90%] bg-rose/10 border border-rose/40 text-ink dark:text-slate-100 dark:bg-rose/20 rounded-3xl rounded-bl-md px-4 py-3 text-sm shadow-soft">
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-rose uppercase tracking-wider">
+              <HeartHandshake size={13} strokeWidth={2.4} /> Support
+            </div>
+            {ttsSupported && turn.text.trim().length > 0 && (
+              <button
+                type="button"
+                onClick={() => speak(turn.text, ttsLang)}
+                aria-label="Play again"
+                className="size-6 rounded-full grid place-items-center text-rose/70 hover:text-rose hover:bg-rose/10 transition"
+              >
+                <Volume2 size={13} />
+              </button>
+            )}
+          </div>
+          <p className="leading-relaxed">{turn.text}</p>
         </div>
       </div>
     );
