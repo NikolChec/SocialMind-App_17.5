@@ -1,26 +1,27 @@
 {
   "app": { "name": "SocialMind" },
   "nav": {
-    "home": "Home",
-    "practice": "Practice",
-    "helper": "AI Help",
-    "progress": "Progress"
+    "home": "בית",
+    "practice": "תרגול",
+    "helper": "עזרה",
+    "progress": "התקדמות"
   },
   "common": {
     "send": "Send"
   },
   "helper": {
-    "title": "AI Help",
-    "intro": "Hi! I'm here to help you prepare for social situations. You can ask me how to start a conversation, how to ask for help, how to handle a conflict, or how to feel more confident before practice.",
-    "placeholder": "Ask anything…",
-    "thinking": "Thinking…",
-    "starter_1": "How do I start a conversation?",
-    "starter_2": "How do I join a group?",
-    "starter_3": "How can I feel less nervous?",
-    "menu_more": "More options",
-    "menu_reset": "Reset chat",
-    "menu_reset_hint": "Clears the chat in this app so you can start fresh.",
-    "confirm_reset": "Clear this chat? It will disappear from your screen."
+    "title": "עזרה",
+    "intro": "היי, אני כאן כדי לעזור לך לחשוב מה אפשר לומר בסיטואציות חברתיות.\nאפשר לבחור שאלה לדוגמה או לכתוב שאלה קצרה.",
+    "placeholder": "שאל/י אותי...",
+    "thinking": "רגע...",
+    "starter_1": "איך מתחילים שיחה?",
+    "starter_2": "איך מצטרפים לקבוצה?",
+    "starter_3": "מה אפשר לומר כשלא יודעים מה לענות?",
+    "starter_4": "איך אפשר להרגיש פחות לחוץ/ה?",
+    "menu_more": "אפשרויות",
+    "menu_reset": "איפוס שיחה",
+    "menu_reset_hint": "מוחק את השיחה במסך הזה כדי להתחיל מחדש.",
+    "confirm_reset": "למחוק את השיחה? היא תיעלם מהמסך."
   },
   "language": {
     "label": "Language",

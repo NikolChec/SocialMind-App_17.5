@@ -1,308 +1,203 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import confetti from 'canvas-confetti';
-import {
-  Flame,
-  CheckCircle2,
-  Check,
-  Target,
-  Sparkles,
-  Trophy,
-  MessageCircleHeart,
-  Hand,
-  Heart,
-  Smile,
-  Play,
-} from 'lucide-react';
+import { CheckCircle2, TrendingUp } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { getDailyMissionsState, toggleDailyMission } from '../lib/studentStore';
+import { getTestingMvpSessions, startRepeatTestingMvpSession, type TestingMvpSession } from '../lib/testingMvpStore';
 
-interface DailyMission {
-  id: string;
-  title: string;
-  description: string;
-  icon: React.ReactNode;
-  accent: string;
-}
+// ─── Mission definitions ──────────────────────────────────────────────────────
 
-const DAILY_MISSIONS: DailyMission[] = [
-  {
-    id: 'complete_practice',
-    title: 'Complete one practice',
-    description: 'Open the practice screen and finish a full conversation today.',
-    icon: <Play size={16} strokeWidth={2.4} />,
-    accent: 'bg-violet2/15 text-violet2',
-  },
-  {
-    id: 'try_starter',
-    title: 'Try one conversation starter',
-    description: 'Use a line like "Hey, what are you talking about?" in real life today.',
-    icon: <MessageCircleHeart size={16} strokeWidth={2.4} />,
-    accent: 'bg-sky2/15 text-sky2',
-  },
-  {
-    id: 'reflect',
-    title: 'Write how you felt',
-    description: 'After a social situation, jot one sentence about how it went.',
-    icon: <Heart size={16} strokeWidth={2.4} />,
-    accent: 'bg-rose/15 text-rose',
-  },
-  {
-    id: 'ask_question',
-    title: 'Ask one question in class',
-    description: 'Raise your hand once, even for a small thing.',
-    icon: <Hand size={16} strokeWidth={2.4} />,
-    accent: 'bg-sun/15 text-amber-700 dark:text-sun',
-  },
-  {
-    id: 'say_hi',
-    title: 'Say hello to someone new',
-    description: 'A classmate, a neighbor, anyone. One "hi" counts.',
-    icon: <Smile size={16} strokeWidth={2.4} />,
-    accent: 'bg-leaf/15 text-leaf',
-  },
+const MISSIONS = [
+  'להשלים תרגול קצר אחד',
+  'לנסות לכתוב תשובה בעצמי',
+  'לקרוא את המשוב בסוף התרגול',
 ];
 
-interface Achievement {
-  id: string;
-  label: string;
-  detail: string;
-  earned: boolean;
+function todayDateKey(): string {
+  return `socialmind_testing_mvp_daily_missions_${new Date().toISOString().slice(0, 10)}`;
 }
 
-function buildAchievements(completed: number, streak: number, questionnaireCompleted: boolean): Achievement[] {
-  return [
-    {
-      id: 'started',
-      label: 'Profile started',
-      detail: 'Finished onboarding',
-      earned: questionnaireCompleted,
-    },
-    {
-      id: 'first_practice',
-      label: 'First practice',
-      detail: 'Completed your first practice',
-      earned: completed >= 1,
-    },
-    {
-      id: 'streak_3',
-      label: '3-day streak',
-      detail: 'Practiced 3 days in a row',
-      earned: streak >= 3,
-    },
-    {
-      id: 'five_practices',
-      label: '5 practices',
-      detail: 'Finished 5 practices total',
-      earned: completed >= 5,
-    },
-  ];
+function loadMissionState(): boolean[] {
+  try {
+    const raw = localStorage.getItem(todayDateKey());
+    if (!raw) return MISSIONS.map(() => false);
+    const parsed = JSON.parse(raw) as boolean[];
+    return Array.isArray(parsed) && parsed.length === MISSIONS.length
+      ? parsed
+      : MISSIONS.map(() => false);
+  } catch {
+    return MISSIONS.map(() => false);
+  }
 }
+
+function saveMissionState(state: boolean[]): void {
+  localStorage.setItem(todayDateKey(), JSON.stringify(state));
+}
+
+// ─── Stats computation ────────────────────────────────────────────────────────
+
+function computeStats(sessions: TestingMvpSession[]) {
+  const completed = sessions.filter((s) => s.status === 'completed');
+
+  const uniqueSituations = new Set(
+    completed.map((s) => s.assignedScenarioId).filter(Boolean),
+  );
+
+  const completedDates = new Set(
+    completed.filter((s) => s.completedAt).map((s) => s.completedAt!.slice(0, 10)),
+  );
+  let streak = 0;
+  const cursor = new Date();
+  while (completedDates.has(cursor.toISOString().slice(0, 10))) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  return { completedCount: completed.length, situationsCount: uniqueSituations.size, streak };
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export function ProgressPage() {
   const nav = useNavigate();
   const { student } = useAuth();
-  const [missionState, setMissionState] = useState<Record<string, boolean>>(() => getDailyMissionsState());
+  const [missionState, setMissionState] = useState<boolean[]>(() => loadMissionState());
 
   if (!student) return null;
 
-  const achievements = buildAchievements(
-    student.completedPractices,
-    student.streakDays,
-    student.questionnaireCompleted,
-  );
-  const earnedCount = achievements.filter((a) => a.earned).length;
+  const sessions = getTestingMvpSessions();
+  const { completedCount, situationsCount, streak } = computeStats(sessions);
+
+  function toggleMission(idx: number) {
+    setMissionState((prev) => {
+      const next = [...prev];
+      next[idx] = !next[idx];
+      saveMissionState(next);
+      return next;
+    });
+  }
+
+  function handleStart() {
+    startRepeatTestingMvpSession();
+    nav('/testing-mvp/scenario');
+  }
 
   return (
-    <div className="space-y-4 pt-2">
-      <StatsBlock
-        streak={student.streakDays}
-        completed={student.completedPractices}
-        focus={student.mainChallenge || student.focusAreas[0] || 'Building self-confidence'}
-        focusAreas={student.focusAreas}
-      />
+    <div className="space-y-4 pt-2" dir="rtl">
 
-      <section>
-        <h2 className="text-xs uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 mb-2 px-1">
-          Today's missions
-        </h2>
+      {/* Hero — leaf/mint tinted (distinct identity for progress tab) */}
+      <div className="rounded-3xl bg-gradient-to-br from-leaf/15 to-sky2/10 dark:from-leaf/15 dark:to-sky2/10 border border-leaf/20 dark:border-leaf/15 p-5">
+        <div className="size-11 rounded-2xl bg-leaf/15 dark:bg-leaf/20 grid place-items-center mb-3">
+          <TrendingUp size={20} strokeWidth={2.4} className="text-leaf" />
+        </div>
+        <h2 className="font-display text-xl dark:text-slate-100 mb-1">ההתקדמות שלך</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          כל תרגול קטן הוא צעד קדימה.
+        </p>
+      </div>
+
+      {/* Stats — 3 coloured tiles side by side */}
+      <div className="card">
+        <h3 className="font-display text-base dark:text-slate-100 mb-3">הסיכום שלי</h3>
+        <div className="grid grid-cols-3 gap-2.5">
+          <StatTile value={completedCount} label="תרגולים" bgClass="bg-leaf/10 dark:bg-leaf/15" textClass="text-leaf" />
+          <StatTile value={situationsCount} label="סיטואציות" bgClass="bg-violet2/10 dark:bg-violet2/15" textClass="text-violet2" />
+          <StatTile value={streak} label="ימים רצוף" bgClass="bg-rose/10 dark:bg-rose/15" textClass="text-rose" />
+        </div>
+      </div>
+
+      {/* Daily missions */}
+      <div className="card">
+        <div className="mb-3">
+          <h3 className="font-display text-base dark:text-slate-100">היעדים שלי להיום</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            אפשר לסמן צעדים קטנים במהלך היום.
+          </p>
+        </div>
         <div className="space-y-2">
-          {DAILY_MISSIONS.map((m) => (
+          {MISSIONS.map((label, idx) => (
             <MissionRow
-              key={m.id}
-              mission={m}
-              done={!!missionState[m.id]}
-              onToggle={() => setMissionState(toggleDailyMission(m.id))}
+              key={idx}
+              label={label}
+              done={missionState[idx] ?? false}
+              onToggle={() => toggleMission(idx)}
             />
           ))}
         </div>
-        <button
-          onClick={() => nav('/practice')}
-          className="btn-primary w-full mt-3"
-        >
-          Start a practice
+      </div>
+
+      {/* Motivation card */}
+      <div className="card bg-gradient-to-br from-violet2/5 to-sky2/5 dark:from-violet2/10 dark:to-sky2/10">
+        <h3 className="font-display text-base dark:text-slate-100 mb-1.5">כל צעד קטן בונה ביטחון</h3>
+        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+          גם תרגול קצר יכול לעזור להרגיש יותר מוכנים בסיטואציות חברתיות.
+        </p>
+        <button onClick={handleStart} className="btn-primary w-full">
+          להתחיל תרגול נוסף
         </button>
-      </section>
+      </div>
 
-      <section>
-        <div className="flex items-center justify-between mb-2 px-1">
-          <h2 className="text-xs uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400">
-            Achievements
-          </h2>
-          <span className="text-xs font-bold text-violet2">{earnedCount} / {achievements.length}</span>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          {achievements.map((a) => <AchievementCard key={a.id} achievement={a} />)}
-        </div>
-      </section>
     </div>
   );
 }
 
-function StatsBlock({
-  streak,
-  completed,
-  focus,
-  focusAreas,
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+function StatTile({
+  value,
+  label,
+  bgClass,
+  textClass,
 }: {
-  streak: number;
-  completed: number;
-  focus: string;
-  focusAreas: string[];
+  value: number;
+  label: string;
+  bgClass: string;
+  textClass: string;
 }) {
-  const items = focusAreas.length > 0 ? focusAreas : ['Self-confidence'];
   return (
-    <div className="card">
-      <div className="grid grid-cols-2 gap-3">
-        <Stat
-          icon={<Flame size={18} strokeWidth={2.4} />}
-          value={streak.toString()}
-          label="day streak"
-          accent="bg-rose/15 text-rose"
-        />
-        <Stat
-          icon={<CheckCircle2 size={18} strokeWidth={2.4} />}
-          value={completed.toString()}
-          label={completed === 1 ? 'practice' : 'practices'}
-          accent="bg-leaf/15 text-leaf"
-        />
-      </div>
-      <div className="mt-3 flex items-center gap-2 text-sm">
-        <Target size={14} className="text-violet2 shrink-0" />
-        <span className="text-slate-500 dark:text-slate-400">Current focus:</span>
-        <span className="font-semibold text-ink dark:text-slate-100 truncate">{focus}</span>
-      </div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {items.map((it) => (
-          <span key={it} className="pill bg-violet2/10 text-violet2 dark:bg-violet2/20">{it}</span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Stat({ icon, value, label, accent }: { icon: React.ReactNode; value: string; label: string; accent: string }) {
-  return (
-    <div className="flex items-center gap-3">
-      <div className={`size-10 shrink-0 rounded-2xl grid place-items-center ${accent}`}>{icon}</div>
-      <div className="min-w-0">
-        <div className="font-display text-2xl leading-none dark:text-slate-100">{value}</div>
-        <div className="text-[11px] uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 mt-0.5">
-          {label}
-        </div>
-      </div>
+    <div className={`rounded-2xl ${bgClass} p-3 flex flex-col items-center gap-1`}>
+      <span className={`font-display text-3xl leading-none ${textClass}`}>{value}</span>
+      <span className="text-xs text-slate-500 dark:text-slate-400 text-center leading-tight">{label}</span>
     </div>
   );
 }
 
 function MissionRow({
-  mission,
+  label,
   done,
   onToggle,
 }: {
-  mission: DailyMission;
+  label: string;
   done: boolean;
   onToggle: () => void;
 }) {
-  const checkRef = useRef<HTMLButtonElement>(null);
-  const [justCompleted, setJustCompleted] = useState(false);
-
-  function onClick() {
-    onToggle();
-    if (!done) {
-      celebrate(checkRef.current);
-      setJustCompleted(true);
-      setTimeout(() => setJustCompleted(false), 800);
-    }
-  }
-
   return (
-    <article className={`card !p-4 transition ${done ? 'opacity-70' : ''}`}>
-      <div className="flex items-start gap-3">
-        <button
-          ref={checkRef}
-          onClick={onClick}
-          aria-label={done ? 'Mark not done' : 'Mark done'}
-          className={`relative mt-0.5 size-7 shrink-0 rounded-full grid place-items-center transition ${
-            done
-              ? 'bg-leaf text-white'
-              : 'bg-white dark:bg-slate-700 border-2 border-slate-300 dark:border-slate-600 hover:border-violet2'
-          } ${justCompleted ? 'mission-celebrate' : ''}`}
-        >
-          {done && <Check size={16} strokeWidth={3} />}
-        </button>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <div className={`size-7 shrink-0 rounded-xl grid place-items-center ${mission.accent}`}>
-              {mission.icon}
-            </div>
-            <h3 className={`font-display text-sm dark:text-slate-100 ${done ? 'line-through' : ''}`}>
-              {mission.title}
-            </h3>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-            {mission.description}
-          </p>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function AchievementCard({ achievement }: { achievement: Achievement }) {
-  return (
-    <div
-      className={`rounded-2xl p-3 border-2 transition ${
-        achievement.earned
-          ? 'bg-gradient-to-br from-sun/20 to-rose/15 border-sun/40 dark:border-sun/30'
-          : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 opacity-60'
+    <button
+      type="button"
+      onClick={onToggle}
+      className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl border-2 text-start transition active:scale-[0.99] ${
+        done
+          ? 'bg-leaf/10 border-leaf/30 dark:bg-leaf/10 dark:border-leaf/25'
+          : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-violet2/40 hover:bg-violet2/5 dark:hover:bg-violet2/5'
       }`}
     >
-      <div className={`size-9 rounded-full grid place-items-center mb-2 ${achievement.earned ? 'bg-sun text-white shadow-pop' : 'bg-slate-200 dark:bg-slate-700 text-slate-400'}`}>
-        {achievement.earned ? <Trophy size={16} strokeWidth={2.4} /> : <Sparkles size={16} strokeWidth={2.4} />}
+      <div
+        className={`size-6 shrink-0 rounded-full grid place-items-center transition ${
+          done
+            ? 'bg-leaf text-white'
+            : 'border-2 border-slate-300 dark:border-slate-600'
+        }`}
+      >
+        {done && <CheckCircle2 size={13} strokeWidth={3} />}
       </div>
-      <div className="font-display text-sm dark:text-slate-100">{achievement.label}</div>
-      <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{achievement.detail}</div>
-    </div>
+      <span
+        className={`text-sm font-semibold leading-snug flex-1 ${
+          done
+            ? 'text-slate-500 dark:text-slate-400'
+            : 'text-slate-700 dark:text-slate-200'
+        }`}
+      >
+        {label}
+      </span>
+    </button>
   );
-}
-
-function celebrate(origin: HTMLElement | null) {
-  const rect = origin?.getBoundingClientRect();
-  const xy = rect
-    ? {
-        x: (rect.left + rect.width / 2) / window.innerWidth,
-        y: (rect.top + rect.height / 2) / window.innerHeight,
-      }
-    : { x: 0.5, y: 0.5 };
-  confetti({
-    particleCount: 80,
-    spread: 80,
-    startVelocity: 35,
-    decay: 0.92,
-    scalar: 0.9,
-    origin: xy,
-    colors: ['#8b5cf6', '#a78bfa', '#38bdf8', '#34d399', '#fbbf24', '#fb7185'],
-    disableForReducedMotion: true,
-  });
 }

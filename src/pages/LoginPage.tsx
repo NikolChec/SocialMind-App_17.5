@@ -30,9 +30,7 @@ export function LoginPage() {
     setBusy(true);
     try {
       const profile = await login(email.trim(), password);
-      const next = profile.questionnaireCompleted
-        ? (profile.guideSeen ? '/' : '/guide')
-        : '/onboarding';
+      const next = profile.questionnaireCompleted ? '/' : '/testing-mvp/intro';
       nav(next, { replace: true });
     } catch (err) {
       if (err instanceof StudentStoreError) {
@@ -58,7 +56,7 @@ export function LoginPage() {
         password: signupPassword,
         classCode: classCode.trim() || undefined,
       });
-      nav('/onboarding', { replace: true });
+      nav('/testing-mvp/intro', { replace: true });
     } catch (err) {
       if (err instanceof StudentStoreError && err.code === 'email_taken') {
         setError('An account with that email already exists. Try logging in.');
