@@ -11,31 +11,15 @@ type ChatMessage = {
 const INITIAL_MSG =
   'היי, אני כאן כדי לעזור לך למצוא משפט פתיחה קצר. אפשר לבחור רעיון או לכתוב לי מה הסיטואציה.';
 
-const CHIPS: Array<{ label: string; response: string }> = [
-  {
-    label: 'אפשר להצטרף?',
-    response: 'אפשר להגיד: אפשר להצטרף אליכם?',
-  },
-  {
-    label: 'על מה אתם מדברים?',
-    response: 'אפשר להגיד: על מה אתם מדברים? זה נשמע מעניין.',
-  },
-  {
-    label: 'אפשר לשאול משהו?',
-    response: 'אפשר להגיד: אפשר לשאול משהו קטן?',
-  },
-  {
-    label: 'מתאים שאשב לידכם?',
-    response: 'אפשר להגיד: מתאים שאשב לידכם?',
-  },
-  {
-    label: 'אפשר לשבת כאן?',
-    response: 'אפשר להגיד: אפשר לשבת כאן?',
-  },
+const CHIPS = [
+  'אפשר להצטרף?',
+  'על מה אתם מדברים?',
+  'אפשר לשאול משהו?',
+  'מתאים שאשב לידכם?',
+  'אפשר לשבת כאן?',
 ];
 
-const GENERIC_REPLY =
-  'אפשר להתחיל ממשפט קצר ופשוט, למשל: אפשר להצטרף? או על מה אתם מדברים?';
+const ERROR_REPLY = 'משהו לא עבד כרגע. אפשר לנסות שוב עוד רגע.';
 
 function genId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -46,18 +30,38 @@ export function HelperPage() {
     { id: genId(), role: 'assistant', text: INITIAL_MSG },
   ]);
   const [draft, setDraft] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  function addExchange(userText: string, reply: string) {
-    setMessages((prev) => [
-      ...prev,
-      { id: genId(), role: 'user', text: userText },
-      { id: genId(), role: 'assistant', text: reply },
-    ]);
+  async function sendMessage(userText: string) {
+    const trimmed = userText.trim();
+    if (!trimmed || isLoading) return;
+
+    setIsLoading(true);
+    setMessages((prev) => [...prev, { id: genId(), role: 'user', text: trimmed }]);
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: trimmed, language: 'he' }),
+      });
+
+      if (!response.ok) throw new Error(`Chat request failed: ${response.status}`);
+
+      const data = (await response.json()) as { reply?: unknown };
+      const reply = typeof data.reply === 'string' && data.reply.trim() ? data.reply.trim() : ERROR_REPLY;
+
+      setMessages((prev) => [...prev, { id: genId(), role: 'assistant', text: reply }]);
+    } catch {
+      setMessages((prev) => [...prev, { id: genId(), role: 'assistant', text: ERROR_REPLY }]);
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   function handleSubmit(e: FormEvent) {
@@ -65,8 +69,7 @@ export function HelperPage() {
     const trimmed = draft.trim();
     if (!trimmed) return;
     setDraft('');
-    const match = CHIPS.find((c) => c.label === trimmed);
-    addExchange(trimmed, match?.response ?? GENERIC_REPLY);
+    void sendMessage(trimmed);
   }
 
   return (
@@ -101,6 +104,19 @@ export function HelperPage() {
             </div>
           </div>
         ))}
+        {isLoading && (
+          <div className="flex items-end gap-2 justify-start">
+            <div className="size-8 rounded-full bg-sky2/15 dark:bg-sky2/20 grid place-items-center text-sky2 shrink-0">
+              <Sparkles size={14} strokeWidth={2.4} />
+            </div>
+            <div
+              dir="rtl"
+              className="max-w-[82%] rounded-3xl rounded-bl-md px-4 py-2.5 text-sm leading-relaxed bg-sky2/10 dark:bg-sky2/15 text-slate-700 dark:text-slate-200 shadow-soft border border-sky2/20 dark:border-sky2/15"
+            >
+              חושב/ת על משפט קצר...
+            </div>
+          </div>
+        )}
         <div ref={endRef} />
       </div>
 
@@ -108,12 +124,13 @@ export function HelperPage() {
       <div className="flex flex-wrap gap-2 py-3 shrink-0 border-t border-slate-100 dark:border-slate-800">
         {CHIPS.map((chip) => (
           <button
-            key={chip.label}
+            key={chip}
             type="button"
-            onClick={() => addExchange(chip.label, chip.response)}
-            className="text-xs font-bold px-3 py-2 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-violet2 hover:text-violet2 shadow-soft transition active:scale-95"
+            onClick={() => void sendMessage(chip)}
+            disabled={isLoading}
+            className="text-xs font-bold px-3 py-2 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-violet2 hover:text-violet2 shadow-soft transition active:scale-95 disabled:opacity-50"
           >
-            {chip.label}
+            {chip}
           </button>
         ))}
       </div>
@@ -132,12 +149,13 @@ export function HelperPage() {
           dir="rtl"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          disabled={isLoading}
           placeholder="כתוב/י בקצרה מה הסיטואציה..."
-          className="flex-1 rounded-full bg-white dark:bg-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 px-4 py-3 text-sm shadow-soft focus:outline-none focus:border-violet2 transition"
+          className="flex-1 rounded-full bg-white dark:bg-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 px-4 py-3 text-sm shadow-soft focus:outline-none focus:border-violet2 transition disabled:opacity-60"
         />
         <button
           type="submit"
-          disabled={!draft.trim()}
+          disabled={!draft.trim() || isLoading}
           aria-label="שלח"
           className="size-12 rounded-full bg-violet2 text-white grid place-items-center shadow-pop active:scale-95 disabled:opacity-40 transition"
         >

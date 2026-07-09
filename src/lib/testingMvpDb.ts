@@ -41,22 +41,36 @@ export async function dbSyncSession(session: TestingMvpSession): Promise<void> {
     status:               session.status,
     onboarding_answers:   session.onboardingAnswers,
     assigned_scenario_id: session.assignedScenarioId,
-    response_text:        session.responseText,
+    response_text:        null,
     used_dont_know:       session.usedDontKnow,
     completed_at:         session.completedAt,
     summary_answers:      session.summaryAnswers,
     summary_completed_at: session.summaryCompletedAt,
     feedback_viewed_at:   session.feedbackViewedAt,
-    chat_messages:        session.chatMessages,
+    chat_messages:        null,
   };
-  console.log('[Supabase] upsert testing_mvp_sessions', sessionPayload);
+  console.log('[Supabase] upsert testing_mvp_sessions', {
+    id: sessionPayload.id,
+    student_id: sessionPayload.student_id,
+    status: sessionPayload.status,
+    assigned_scenario_id: sessionPayload.assigned_scenario_id,
+    has_local_response_text: Boolean(session.responseText),
+    used_dont_know: sessionPayload.used_dont_know,
+    completed_at: sessionPayload.completed_at,
+    has_summary_answers: Boolean(sessionPayload.summary_answers),
+    feedback_viewed_at: sessionPayload.feedback_viewed_at,
+    chat_messages: null,
+  });
 
   const { error: sessionError } = await supabase
     .from('testing_mvp_sessions')
     .upsert(sessionPayload, { onConflict: 'id' });
 
   if (sessionError) {
-    console.warn('[Supabase] Failed to upsert session', { error: sessionError, payload: sessionPayload });
+    console.warn('[Supabase] Failed to upsert session', {
+      error: sessionError,
+      sessionId: session.sessionId,
+    });
   } else {
     console.log('[Supabase] testing_mvp_sessions upsert OK', { sessionId: session.sessionId });
   }

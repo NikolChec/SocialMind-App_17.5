@@ -25,7 +25,7 @@ export function TestingMvpFeedback() {
   console.log('[TestingMvp] TestingMvpFeedback loaded', {
     sessionId: session.sessionId,
     assignedScenarioId: session.assignedScenarioId,
-    responseText: session.responseText,
+    responseLength: session.responseText?.length ?? 0,
     usedDontKnow: session.usedDontKnow,
     status: session.status,
   });

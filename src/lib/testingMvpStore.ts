@@ -92,8 +92,7 @@ export function saveAssignedScenario(sessionId: string, scenarioId: string): voi
 }
 
 export function saveChatMessages(sessionId: string, messages: ChatMessage[]): void {
-  const updated = updateSession(sessionId, { chatMessages: messages });
-  if (updated) dbSyncSession(updated).catch(() => {});
+  updateSession(sessionId, { chatMessages: messages });
 }
 
 export function savePracticeResponse(
@@ -101,7 +100,11 @@ export function savePracticeResponse(
   responseText: string,
   usedDontKnow: boolean,
 ): void {
-  console.log('[TestingMvp] savePracticeResponse', { sessionId, responseText, usedDontKnow });
+  console.log('[TestingMvp] savePracticeResponse', {
+    sessionId,
+    responseLength: responseText.length,
+    usedDontKnow,
+  });
   const updated = updateSession(sessionId, { responseText, usedDontKnow });
   if (updated) dbSyncSession(updated).catch(() => {});
 }
