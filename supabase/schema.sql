@@ -46,4 +46,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.testing_mvp_sessions TO anon;
 -- Run this instead of the full script above.
 -- ─────────────────────────────────────────────────────────────────────────────
 -- ALTER TABLE public.testing_mvp_sessions
+--   ADD COLUMN IF NOT EXISTS onboarding_answers jsonb,
+--   ADD COLUMN IF NOT EXISTS assigned_scenario_id text,
+--   ADD COLUMN IF NOT EXISTS response_text text,
+--   ADD COLUMN IF NOT EXISTS used_dont_know boolean DEFAULT false,
+--   ADD COLUMN IF NOT EXISTS completed_at timestamptz,
+--   ADD COLUMN IF NOT EXISTS summary_answers jsonb,
+--   ADD COLUMN IF NOT EXISTS summary_completed_at timestamptz,
+--   ADD COLUMN IF NOT EXISTS feedback_viewed_at timestamptz,
 --   ADD COLUMN IF NOT EXISTS chat_messages jsonb;

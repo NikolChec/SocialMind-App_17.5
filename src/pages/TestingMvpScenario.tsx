@@ -1,20 +1,28 @@
 import { useState, useRef, useEffect } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { BookOpen, HelpCircle, ImageOff, Send, User2 } from 'lucide-react';
+import { BookOpen, HelpCircle, ImageOff, Send, User2, X } from 'lucide-react';
 import { testingMvpScenarios } from '../data/testingMvpScenarios';
 import { getScenarioScript } from '../data/testingMvpScenarioScripts';
 import {
   getLatestTestingMvpSession,
-  savePracticeResponse,
-  completeTestingMvpSession,
+  completeTestingMvpScenarioSession,
   saveChatMessages,
+  syncTestingMvpScenarioProgress,
   type ChatMessage,
 } from '../lib/testingMvpStore';
 import { useTestingMvpLang } from '../lib/testingMvpLang';
 
-const MIN_REPLIES_TO_FINISH = 3;
 const GENERIC_FALLBACK_REPLY = 'כן, אפשר להמשיך. מה רצית להגיד?';
+
+const SCENARIO_GOALS: Record<string, string> = {
+  start_conversation_hallway:
+    'לנסות להתחיל שיחה קצרה ונעימה עם תלמיד/ה ליד הכיתה.',
+  continue_conversation_short_answer:
+    'לנסות להמשיך שיחה אחרי שקיבלת תשובה קצרה.',
+  join_group_classroom:
+    'לנסות להצטרף לשיחה של קבוצה בצורה טבעית ומכבדת.',
+};
 
 function getScriptFallbackReply(scriptMessages: string[], studentReplyCount: number): string {
   if (scriptMessages.length === 0) return GENERIC_FALLBACK_REPLY;
@@ -26,6 +34,17 @@ function toScenarioHistory(messages: ChatMessage[]) {
     role: msg.role === 'student' ? 'student' as const : 'ai' as const,
     content: msg.text,
   }));
+}
+
+function getStudentResponseText(messages: ChatMessage[]) {
+  return messages
+    .filter((m) => m.role === 'student')
+    .map((m) => m.text)
+    .join('\n');
+}
+
+function getScenarioGoal(scenarioId: string) {
+  return SCENARIO_GOALS[scenarioId] ?? 'לנסות להגיב בצורה קצרה ונעימה שמתאימה לסיטואציה.';
 }
 
 export function TestingMvpScenario() {
@@ -55,9 +74,12 @@ export function TestingMvpScenario() {
   const [usedDontKnow, setUsedDontKnow] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [isAiLoading, setIsAiLoading] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
+  const [introOpen, setIntroOpen] = useState(true);
 
   const studentReplies = chatMessages.filter((m) => m.role === 'student').length;
-  const canFinish = studentReplies >= MIN_REPLIES_TO_FINISH;
+  const canFinish = studentReplies >= 1;
+  const practiceBlocked = isAiLoading || introOpen;
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -79,7 +101,7 @@ export function TestingMvpScenario() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     const text = draft.trim();
-    if (!text || isAiLoading) return;
+    if (!text || practiceBlocked) return;
     setDraft('');
 
     const now = new Date().toISOString();
@@ -143,30 +165,50 @@ export function TestingMvpScenario() {
   }
 
   function handleDontKnow() {
+    if (introOpen) return;
     setUsedDontKnow(true);
     setDraft(dontKnowHint);
   }
 
   function handleFinish() {
-    const responseText = chatMessages
-      .filter((m) => m.role === 'student')
-      .map((m) => m.text)
-      .join('\n');
-    savePracticeResponse(sessionId, responseText, usedDontKnow);
-    completeTestingMvpSession(sessionId);
+    const responseText = getStudentResponseText(chatMessages);
+    completeTestingMvpScenarioSession(sessionId, responseText, usedDontKnow, chatMessages);
     nav('/testing-mvp/feedback', { replace: true });
+  }
+
+  function handleExitToFeedback() {
+    if (studentReplies > 0) {
+      handleFinish();
+      return;
+    }
+
+    syncTestingMvpScenarioProgress(sessionId, chatMessages);
+    nav('/', { replace: true });
   }
 
   return (
     <div className="h-screen max-w-md mx-auto flex flex-col overflow-hidden" dir={dir}>
       <div className="shrink-0 px-5 pt-safe pt-4 pb-2">
-        <div className="flex items-center gap-2 mb-1">
-          <BookOpen size={13} className="text-violet2 shrink-0" />
-          <span className="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-400">
-            {scenario.mainSkill}
-          </span>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <BookOpen size={13} className="text-violet2 shrink-0" />
+              <span className="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-400">
+                {scenario.mainSkill}
+              </span>
+            </div>
+            <h1 className="font-display text-xl dark:text-slate-100 leading-tight">{scenario.title}</h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExitOpen(true)}
+            aria-label="יציאה מהתרגול"
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-200 shadow-soft active:scale-95 transition"
+          >
+            <X size={14} strokeWidth={2.4} />
+            <span>יציאה</span>
+          </button>
         </div>
-        <h1 className="font-display text-xl dark:text-slate-100 leading-tight">{scenario.title}</h1>
       </div>
 
       <div className="shrink-0 px-5 pb-2">
@@ -234,15 +276,15 @@ export function TestingMvpScenario() {
         <div ref={endRef} />
       </div>
 
-      <div className="shrink-0 border-t border-slate-100 dark:border-slate-800 px-5 pt-3 pb-6 space-y-2">
+      <div className="shrink-0 border-t border-slate-100 dark:border-slate-800 px-5 pt-3 pb-safe-nav space-y-2 bg-white/95 dark:bg-slate-950/95">
         {canFinish && (
           <button
             type="button"
             onClick={handleFinish}
             disabled={isAiLoading}
-            className="w-full py-2.5 rounded-2xl border-2 border-violet2 text-violet2 font-bold text-sm transition hover:bg-violet2/5 active:scale-[0.98] disabled:opacity-40"
+            className="w-full py-3 rounded-2xl bg-violet2 text-white font-bold text-sm shadow-pop transition active:scale-[0.98] disabled:opacity-40"
           >
-            {tr.scenario.finishBtn}
+            סיום תרגול
           </button>
         )}
 
@@ -251,13 +293,13 @@ export function TestingMvpScenario() {
             dir={dir}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            disabled={isAiLoading}
+            disabled={practiceBlocked}
             placeholder={tr.scenario.inputPlaceholder}
             className="flex-1 rounded-full bg-white dark:bg-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 px-4 py-3 text-sm focus:outline-none focus:border-violet2 transition disabled:opacity-60"
           />
           <button
             type="submit"
-            disabled={!draft.trim() || isAiLoading}
+            disabled={!draft.trim() || practiceBlocked}
             aria-label={tr.scenario.sendBtn}
             className="size-12 rounded-full bg-violet2 text-white grid place-items-center shadow-pop active:scale-95 disabled:opacity-40 transition shrink-0"
           >
@@ -268,13 +310,104 @@ export function TestingMvpScenario() {
         <button
           type="button"
           onClick={handleDontKnow}
-          disabled={isAiLoading}
+          disabled={practiceBlocked}
           className="btn-ghost w-full text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <HelpCircle size={14} />
           {tr.scenario.dontKnow}
         </button>
       </div>
+
+      {introOpen && (
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/45 px-4 pt-safe pb-safe-nav"
+          dir="rtl"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="scenario-intro-title"
+        >
+          <div className="w-full max-w-sm max-h-[88vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 shadow-pop p-5">
+            <div className="mb-4">
+              <div className="mx-auto mb-3 size-12 rounded-2xl bg-gradient-to-br from-violet2 to-sky2 grid place-items-center text-white">
+                <BookOpen size={20} strokeWidth={2.4} />
+              </div>
+              <h2
+                id="scenario-intro-title"
+                className="font-display text-2xl text-center text-ink dark:text-slate-100"
+              >
+                לפני שמתחילים
+              </h2>
+            </div>
+
+            <div className="space-y-4">
+              <section className="rounded-2xl bg-sky2/10 dark:bg-sky2/15 border border-sky2/15 px-4 py-3">
+                <h3 className="text-sm font-bold text-sky2 mb-1">הסיטואציה שלך:</h3>
+                <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  {scenario.description}
+                </p>
+              </section>
+
+              <section className="rounded-2xl bg-violet2/10 dark:bg-violet2/15 border border-violet2/15 px-4 py-3">
+                <h3 className="text-sm font-bold text-violet2 mb-1">המטרה שלך:</h3>
+                <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  {getScenarioGoal(scenario.id)}
+                </p>
+              </section>
+
+              <section className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 px-4 py-3">
+                <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-2">
+                  מה לעשות?
+                </h3>
+                <ul className="space-y-1.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed list-disc list-inside">
+                  <li>כתוב/כתבי תגובה קצרה שמתאימה לסיטואציה.</li>
+                  <li>אפשר לענות במילים שלך, אין תשובה אחת נכונה.</li>
+                  <li>אם נתקעים, אפשר ללחוץ על "לא יודע/ת מה לכתוב".</li>
+                </ul>
+              </section>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIntroOpen(false)}
+              className="mt-5 w-full py-3 rounded-2xl bg-violet2 text-white font-bold text-sm shadow-pop transition active:scale-[0.98]"
+            >
+              התחלתי
+            </button>
+          </div>
+        </div>
+      )}
+
+      {exitOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 px-4 pb-4 pt-safe sm:items-center"
+          dir="rtl"
+        >
+          <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-700 shadow-pop p-5">
+            <h2 className="font-display text-xl text-ink dark:text-slate-100 mb-2">
+              לצאת מהתרגול?
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+              אפשר להמשיך לתרגל או לסיים ולעבור למשוב.
+            </p>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setExitOpen(false)}
+                className="w-full py-3 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-sm transition active:scale-[0.98]"
+              >
+                להמשיך לתרגל
+              </button>
+              <button
+                type="button"
+                onClick={handleExitToFeedback}
+                className="w-full py-3 rounded-2xl bg-violet2 text-white font-bold text-sm shadow-pop transition active:scale-[0.98]"
+              >
+                סיים ועבור למשוב
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

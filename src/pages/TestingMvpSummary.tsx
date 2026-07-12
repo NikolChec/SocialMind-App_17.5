@@ -96,7 +96,10 @@ export function TestingMvpSummary() {
       setStep(step + 1);
       return;
     }
-    console.log('[TestingMvp] TestingMvpSummary: submitting answers, navigating to thanks', { sessionId, answers });
+    console.log('[TestingMvp] TestingMvpSummary: submitting answers, navigating to thanks', {
+      sessionId,
+      answerCount: Object.keys(answers).length,
+    });
     saveTestingSummaryAnswers(sessionId, answers);
     nav('/testing-mvp/thanks', { replace: true });
   }

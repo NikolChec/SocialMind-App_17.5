@@ -78,6 +78,31 @@ export function createTestingMvpSession(): TestingMvpSession {
   return session;
 }
 
+export function createTestingMvpSessionWithOnboarding(
+  onboardingAnswers: Record<string, string | number>,
+  assignedScenarioId: string,
+): TestingMvpSession {
+  const session: TestingMvpSession = {
+    sessionId: generateId(),
+    createdAt: new Date().toISOString(),
+    onboardingAnswers,
+    assignedScenarioId,
+    responseText: null,
+    usedDontKnow: false,
+    completedAt: null,
+    status: 'in_progress',
+    summaryAnswers: null,
+    summaryCompletedAt: null,
+    feedbackViewedAt: null,
+    chatMessages: null,
+  };
+  const sessions = loadSessions();
+  sessions.push(session);
+  saveSessions(sessions);
+  dbSyncSession(session).catch(() => {});
+  return session;
+}
+
 export function saveTestingOnboardingAnswers(
   sessionId: string,
   answers: Record<string, string | number>,
@@ -93,6 +118,44 @@ export function saveAssignedScenario(sessionId: string, scenarioId: string): voi
 
 export function saveChatMessages(sessionId: string, messages: ChatMessage[]): void {
   updateSession(sessionId, { chatMessages: messages });
+}
+
+export function syncTestingMvpScenarioProgress(
+  sessionId: string,
+  chatMessages: ChatMessage[],
+): void {
+  console.log('[TestingMvp] syncTestingMvpScenarioProgress', {
+    sessionId,
+    chatMessageCount: chatMessages.length,
+  });
+  const updated = updateSession(sessionId, {
+    chatMessages,
+    responseText: null,
+    status: 'in_progress',
+  });
+  if (updated) dbSyncSession(updated).catch(() => {});
+}
+
+export function completeTestingMvpScenarioSession(
+  sessionId: string,
+  responseText: string,
+  usedDontKnow: boolean,
+  chatMessages: ChatMessage[],
+): void {
+  console.log('[TestingMvp] completeTestingMvpScenarioSession', {
+    sessionId,
+    responseLength: responseText.length,
+    usedDontKnow,
+    chatMessageCount: chatMessages.length,
+  });
+  const updated = updateSession(sessionId, {
+    responseText,
+    usedDontKnow,
+    chatMessages,
+    status: 'completed',
+    completedAt: new Date().toISOString(),
+  });
+  if (updated) dbSyncSession(updated).catch(() => {});
 }
 
 export function savePracticeResponse(
@@ -122,7 +185,10 @@ export function saveTestingSummaryAnswers(
   sessionId: string,
   summaryAnswers: Record<string, string | number>,
 ): void {
-  console.log('[TestingMvp] saveTestingSummaryAnswers', sessionId);
+  console.log('[TestingMvp] saveTestingSummaryAnswers', {
+    sessionId,
+    answerCount: Object.keys(summaryAnswers).length,
+  });
   const updated = updateSession(sessionId, {
     summaryAnswers,
     summaryCompletedAt: new Date().toISOString(),

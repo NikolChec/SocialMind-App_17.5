@@ -7,11 +7,7 @@ import {
   type ScaleQuestion,
 } from '../data/testingMvpOnboarding';
 import { matchTestingScenario } from '../lib/testingMvpMatching';
-import {
-  createTestingMvpSession,
-  saveTestingOnboardingAnswers,
-  saveAssignedScenario,
-} from '../lib/testingMvpStore';
+import { createTestingMvpSessionWithOnboarding } from '../lib/testingMvpStore';
 import { useTestingMvpLang } from '../lib/testingMvpLang';
 import { TestingMvpLangSwitcher } from '../components/TestingMvpLangSwitcher';
 
@@ -45,10 +41,8 @@ export function TestingMvpOnboarding() {
       setStep(step + 1);
       return;
     }
-    const session = createTestingMvpSession();
-    saveTestingOnboardingAnswers(session.sessionId, answers);
     const scenarioId = matchTestingScenario(answers);
-    saveAssignedScenario(session.sessionId, scenarioId);
+    createTestingMvpSessionWithOnboarding(answers, scenarioId);
     nav('/testing-mvp/scenario', { replace: true });
   }
 
